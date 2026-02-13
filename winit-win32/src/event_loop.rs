@@ -1421,7 +1421,8 @@ unsafe fn public_window_callback_inner(
                 userdata.send_window_event(window, WindowEvent::Ime(Ime::Enabled));
             }
 
-            result = ProcResult::DefWindowProc(wparam);
+            // Keep default IME composition UI suppressed; winit emits logical IME events itself.
+            result = ProcResult::Value(0);
         },
 
         WM_IME_COMPOSITION => {
@@ -1499,13 +1500,13 @@ unsafe fn public_window_callback_inner(
                 userdata.send_window_event(window, WindowEvent::Ime(Ime::Disabled));
             }
 
-            result = ProcResult::DefWindowProc(wparam);
+            result = ProcResult::Value(0);
         },
 
         WM_IME_SETCONTEXT => {
-            // Hide composing text drawn by IME.
-            let wparam = wparam & (!ISC_SHOWUICOMPOSITIONWINDOW as usize);
-            result = ProcResult::DefWindowProc(wparam);
+            // IME UI visibility flags are in lparam.
+            let lparam = lparam & !(ISC_SHOWUICOMPOSITIONWINDOW as isize);
+            result = ProcResult::Value(unsafe { DefWindowProcW(window, msg, wparam, lparam) });
         },
 
         // this is necessary for us to maintain minimize/restore state
